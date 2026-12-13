@@ -33,6 +33,8 @@ export const translations = {
     cancel: 'Cancel',
     edit: 'Edit',
     view: 'View',
+    viewAll: 'View All',
+    openProduct: 'Open Product',
     delete: 'Delete',
     confirm: 'Confirm',
     close: 'Close',
@@ -141,6 +143,7 @@ export const translations = {
     section_lowStockAlerts: 'Low Stock Alerts',
     section_outOfStockAlerts: 'Out of Stock Alerts',
     section_recentMovements: 'Recent Stock Movements',
+    visualAnalytics: 'Visual Analytics',
 
     // Products
     productsTitle: 'Product Catalog',
@@ -319,6 +322,8 @@ export const translations = {
     cancel: 'ரத்து செய்',
     edit: 'திருத்து',
     view: 'பார்',
+    viewAll: 'அனைத்தும் காண்க',
+    openProduct: 'பொருளைத் திற',
     delete: 'நீக்கு',
     confirm: 'உறுதிப்படுத்து',
     close: 'மூடு',
@@ -427,6 +432,7 @@ export const translations = {
     section_lowStockAlerts: 'குறைந்த சரக்கு எச்சரிக்கைகள்',
     section_outOfStockAlerts: 'கையிருப்பு தீர்ந்த பொருட்கள்',
     section_recentMovements: 'சமீபத்திய சரக்கு நகர்வுகள்',
+    visualAnalytics: 'காட்சி பகுப்பாய்வு',
 
     // Products
     productsTitle: 'பொருட்கள் பட்டியல்',

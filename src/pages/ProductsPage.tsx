@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Edit2, Eye, Package, Plus, Search, Trash2, Wand2 } from 'lucide-react';
 import { useInventory } from '../context/InventoryContext';
 import { translateStatus } from '../i18n/translations';
@@ -43,9 +44,29 @@ export function ProductsPage() {
   const [imageUrl, setImageUrl] = useState('');
   const [status, setStatus] = useState<ActiveStatus>('Active');
 
+  const [searchParams, setSearchParams] = useSearchParams();
+
   useEffect(() => {
     markTourStep('browse_products');
   }, [markTourStep]);
+
+  useEffect(() => {
+    if (!db) return;
+    const pid = searchParams.get('productId');
+    const stockParam = searchParams.get('stock');
+    if (stockParam === 'Low Stock' || stockParam === 'Out of Stock' || stockParam === 'In Stock') {
+      setStockFilter(stockParam);
+    }
+    if (pid) {
+      const target = db.products.find((p) => p.id === pid);
+      if (target) {
+        setViewProduct(target);
+        const next = new URLSearchParams(searchParams);
+        next.delete('productId');
+        setSearchParams(next, { replace: true });
+      }
+    }
+  }, [db, searchParams, setSearchParams]);
 
   const filtered = useMemo(() => {
     if (!db) return [];

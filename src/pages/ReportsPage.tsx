@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Download, Printer } from 'lucide-react';
+import { format, subMonths } from 'date-fns';
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { BarChart3, ChevronDown, ChevronUp, Download, Printer } from 'lucide-react';
 import { useInventory } from '../context/InventoryContext';
 import { translateStatus } from '../i18n/translations';
 import { getStockStatus } from '../services/inventoryEngine';
@@ -48,6 +50,7 @@ export function ReportsPage() {
   const [categoryFilter, setCategoryFilter] = useState('ALL');
   const [supplierFilter, setSupplierFilter] = useState('ALL');
   const [customerFilter, setCustomerFilter] = useState('ALL');
+  const [showCharts, setShowCharts] = useState(true);
 
   useEffect(() => {
     markTourStep('generate_report');
@@ -352,6 +355,40 @@ export function ReportsPage() {
       ]);
     }
 
+    const monthlySeries = Array.from({ length: 6 }, (_, i) => {
+      const refDate = subMonths(new Date(), 5 - i);
+      const monthKey = format(refDate, 'yyyy-MM');
+      const monthLabel = format(refDate, 'MMM yy');
+      const salesSum = finalizedSales
+        .filter((s) => s.salesDate.startsWith(monthKey))
+        .reduce((sum, s) => sum + s.totalAmount, 0);
+      const purchaseSum = activePurchases
+        .filter((p) => p.purchaseDate.startsWith(monthKey))
+        .reduce((sum, p) => sum + p.totalAmount, 0);
+      return {
+        month: monthLabel,
+        sales: Math.round(salesSum),
+        purchases: Math.round(purchaseSum),
+      };
+    });
+
+    const topProductMap = new Map<string, { name: string; revenue: number }>();
+    for (const s of finalizedSales) {
+      for (const it of s.items) {
+        if (!productMatches(it.productId)) continue;
+        const prev = topProductMap.get(it.productId) || { name: it.productName, revenue: 0 };
+        prev.revenue += it.lineTotal;
+        topProductMap.set(it.productId, prev);
+      }
+    }
+    const topProducts = Array.from(topProductMap.values())
+      .sort((a, b) => b.revenue - a.revenue)
+      .slice(0, 6)
+      .map((p) => ({
+        name: p.name.length > 20 ? p.name.slice(0, 19) + '…' : p.name,
+        revenue: Math.round(p.revenue),
+      }));
+
     return {
       totalStockQty,
       totalSoldQty,
@@ -363,6 +400,8 @@ export function ReportsPage() {
       totalCOGS,
       grossProfit,
       netProfit,
+      monthlySeries,
+      topProducts,
       headers,
       rows,
     };
@@ -645,6 +684,73 @@ export function ReportsPage() {
           </div>
         </div>
       </div>
+
+      {/* Visual Analytics Section (Moved from main Dashboard to keep Dashboard focused) */}
+      <section className="bg-white border border-slate-200 rounded-lg overflow-hidden no-print">
+        <button
+          type="button"
+          onClick={() => setShowCharts((v) => !v)}
+          className="w-full px-5 py-3.5 flex items-center justify-between text-left border-b border-slate-200 hover:bg-slate-50 transition-colors"
+        >
+          <div className="flex items-center gap-2">
+            <BarChart3 className="w-4 h-4 text-teal-600" />
+            <h2 className="text-sm font-semibold text-[#0F2544]">{t('visualAnalytics')}</h2>
+          </div>
+          {showCharts ? (
+            <ChevronUp className="w-4 h-4 text-slate-500" />
+          ) : (
+            <ChevronDown className="w-4 h-4 text-slate-500" />
+          )}
+        </button>
+        {showCharts && (
+          <div className="p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <div className="min-w-0">
+              <h3 className="text-xs font-semibold text-[#0F2544] mb-3">{t('chart_monthlySales')}</h3>
+              <div className="h-52 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={reportData.monthlySeries} margin={{ left: -12, right: 8 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+                    <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#64748B' }} />
+                    <YAxis tick={{ fontSize: 10, fill: '#64748B' }} tickFormatter={(v) => `${Math.round(v / 1000)}k`} width={44} />
+                    <Tooltip formatter={(value) => formatCurrency(Number(value ?? 0), db.settings.currency)} />
+                    <Bar dataKey="sales" name={t('nav_sales')} fill="#0D9488" radius={[3, 3, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            <div className="min-w-0">
+              <h3 className="text-xs font-semibold text-[#0F2544] mb-3">{t('chart_monthlyPurchases')}</h3>
+              <div className="h-52 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={reportData.monthlySeries} margin={{ left: -12, right: 8 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+                    <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#64748B' }} />
+                    <YAxis tick={{ fontSize: 10, fill: '#64748B' }} tickFormatter={(v) => `${Math.round(v / 1000)}k`} width={44} />
+                    <Tooltip formatter={(value) => formatCurrency(Number(value ?? 0), db.settings.currency)} />
+                    <Bar dataKey="purchases" name={t('nav_purchases')} fill="#0F2544" radius={[3, 3, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            <div className="min-w-0">
+              <h3 className="text-xs font-semibold text-[#0F2544] mb-3">{t('chart_topProducts')}</h3>
+              <div className="h-52 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={reportData.topProducts} layout="vertical" margin={{ left: 0, right: 12 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" horizontal={false} />
+                    <XAxis type="number" tick={{ fontSize: 10, fill: '#64748B' }} tickFormatter={(v) => `${Math.round(v / 1000)}k`} />
+                    <YAxis type="category" dataKey="name" width={115} tick={{ fontSize: 11, fill: '#334155' }} />
+                    <Tooltip formatter={(value) => formatCurrency(Number(value ?? 0), db.settings.currency)} />
+                    <Bar dataKey="revenue" name={t('salesRevenue')} fill="#2563EB" radius={[0, 3, 3, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </div>
+        )}
+      </section>
     </div>
   );
 }
