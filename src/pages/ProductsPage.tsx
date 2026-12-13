@@ -209,7 +209,7 @@ export function ProductsPage() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5 overflow-x-hidden">
       <PageHeader
         title={t('productsTitle')}
         subtitle={t('productsSubtitle')}
@@ -217,7 +217,7 @@ export function ProductsPage() {
           <button
             type="button"
             onClick={openNewModal}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium transition-colors"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 rounded-md bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium transition-colors whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
             <span>{t('addProduct')}</span>
@@ -226,7 +226,7 @@ export function ProductsPage() {
       />
 
       {/* Search & Filters */}
-      <div className="bg-white border border-slate-200 rounded-lg p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      <div className="bg-white border border-slate-200 rounded-lg p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-3">
         <div className="relative lg:col-span-2">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -237,7 +237,7 @@ export function ProductsPage() {
               setPage(1);
             }}
             placeholder={`${t('search')} (${t('productName')} / SKU)`}
-            className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-600"
+            className="w-full min-h-[40px] pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-600"
           />
         </div>
 
@@ -248,7 +248,7 @@ export function ProductsPage() {
             setPage(1);
           }}
           aria-label={t('category')}
-          className="px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-teal-600"
+          className="w-full min-w-0 min-h-[40px] px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-teal-600"
         >
           <option value="ALL">{t('all')} — {t('category')}</option>
           {db.categories.map((c) => (
@@ -265,7 +265,7 @@ export function ProductsPage() {
             setPage(1);
           }}
           aria-label={t('supplier')}
-          className="px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-teal-600"
+          className="w-full min-w-0 min-h-[40px] px-3 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-teal-600"
         >
           <option value="ALL">{t('all')} — {t('supplier')}</option>
           {db.suppliers.map((s) => (
@@ -275,7 +275,7 @@ export function ProductsPage() {
           ))}
         </select>
 
-        <div className="flex gap-2">
+        <div className="grid grid-cols-2 gap-2">
           <select
             value={stockFilter}
             onChange={(e) => {
@@ -283,7 +283,7 @@ export function ProductsPage() {
               setPage(1);
             }}
             aria-label={t('status')}
-            className="w-1/2 px-2.5 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-teal-600"
+            className="w-full min-w-0 min-h-[40px] px-2.5 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-teal-600"
           >
             <option value="ALL">{t('all')}</option>
             <option value="In Stock">{t('inStock')}</option>
@@ -295,7 +295,7 @@ export function ProductsPage() {
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
             aria-label="Sort"
-            className="w-1/2 px-2.5 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-teal-600"
+            className="w-full min-w-0 min-h-[40px] px-2.5 py-2 text-sm border border-slate-300 rounded-md bg-white focus:outline-none focus:border-teal-600"
           >
             <option value="name">A–Z</option>
             <option value="priceAsc">{t('sellingPrice')} ↑</option>
@@ -322,107 +322,234 @@ export function ProductsPage() {
           }
         />
       ) : (
-        <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-xs text-slate-600 border-b border-slate-200">
-                <tr>
-                  <th className="text-left py-3 px-4 font-semibold">SKU</th>
-                  <th className="text-left py-3 px-4 font-semibold">{t('productName')}</th>
-                  <th className="text-left py-3 px-4 font-semibold hidden md:table-cell">{t('category')}</th>
-                  <th className="text-right py-3 px-4 font-semibold">{t('purchasePrice')}</th>
-                  <th className="text-right py-3 px-4 font-semibold">{t('sellingPrice')}</th>
-                  <th className="text-right py-3 px-4 font-semibold">{t('currentStock')}</th>
-                  <th className="text-left py-3 px-4 font-semibold">{t('status')}</th>
-                  <th className="text-right py-3 px-4 font-semibold">{t('actions')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {paged.map((p) => {
-                  const cat = db.categories.find((c) => c.id === p.categoryId);
-                  const stockStat = getStockStatus(p);
-                  return (
-                    <tr key={p.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3 px-4 font-mono text-xs text-slate-700 whitespace-nowrap">{p.sku}</td>
-                      <td className="py-3 px-4">
-                        <div className="font-medium text-slate-900">
-                          {lang === 'ta' && p.tamilName ? p.tamilName : p.name}
-                        </div>
-                        <div className="text-xs text-slate-500">
-                          {p.brand} · {translateStatus(p.unit, lang)}
-                        </div>
-                      </td>
-                      <td className="py-3 px-4 text-xs text-slate-600 hidden md:table-cell">
-                        {cat ? (lang === 'ta' && cat.tamilName ? cat.tamilName : cat.name) : '-'}
-                      </td>
-                      <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-700 whitespace-nowrap">
+        <>
+          {/* Mobile Product Cards (< 768px) */}
+          <div className="md:hidden space-y-2.5">
+            {paged.map((p) => {
+              const cat = db.categories.find((c) => c.id === p.categoryId);
+              const sup = db.suppliers.find((s) => s.id === p.supplierId);
+              const stockStat = getStockStatus(p);
+              const displayName = lang === 'ta' && p.tamilName ? p.tamilName : p.name;
+              const catName = cat ? (lang === 'ta' && cat.tamilName ? cat.tamilName : cat.name) : '-';
+
+              return (
+                <article
+                  key={p.id}
+                  className="bg-white border border-slate-200 rounded-lg p-3.5 space-y-2.5"
+                >
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                        <span className="font-mono font-medium text-slate-700">{p.sku}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="truncate">{translateStatus(p.unit, lang)}</span>
+                      </div>
+                      <h3 className="mt-0.5 text-sm font-semibold text-[#0F2544] leading-snug line-clamp-2">
+                        {displayName}
+                      </h3>
+                    </div>
+                    <div className="shrink-0">
+                      <StatusTag status={stockStat} />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-x-3 gap-y-2 pt-2 border-t border-slate-100 text-xs">
+                    <div className="min-w-0">
+                      <div className="text-[11px] text-slate-500">{t('category')}</div>
+                      <div className="font-medium text-slate-800 truncate">{catName}</div>
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[11px] text-slate-500">{t('supplier')}</div>
+                      <div className="font-medium text-slate-800 truncate">{sup?.name || '-'}</div>
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[11px] text-slate-500">{t('purchasePriceShort')}</div>
+                      <div className="font-mono tabular-nums font-medium text-slate-800 truncate">
                         {formatCurrency(p.purchasePrice, db.settings.currency)}
-                      </td>
-                      <td className="py-3 px-4 text-right font-mono tabular-nums font-medium text-slate-900 whitespace-nowrap">
+                      </div>
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[11px] text-slate-500">{t('sellingPrice')}</div>
+                      <div className="font-mono tabular-nums font-semibold text-teal-700 truncate">
                         {formatCurrency(p.sellingPrice, db.settings.currency)}
-                      </td>
-                      <td className="py-3 px-4 text-right font-mono tabular-nums font-semibold text-slate-900">
+                      </div>
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[11px] text-slate-500">{t('currentStock')}</div>
+                      <div className="font-mono tabular-nums font-bold text-[#0F2544]">
                         {p.currentStock}
-                      </td>
-                      <td className="py-3 px-4">
-                        <StatusTag status={stockStat} />
-                      </td>
-                      <td className="py-3 px-4 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => setViewProduct(p)}
-                            title={t('view')}
-                            className="p-1.5 rounded text-slate-500 hover:text-[#0F2544] hover:bg-slate-100"
-                          >
-                            <Eye className="w-4 h-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(p)}
-                            title={t('edit')}
-                            className="p-1.5 rounded text-slate-500 hover:text-teal-700 hover:bg-slate-100"
-                          >
-                            <Edit2 className="w-4 h-4" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              requestConfirm({
-                                title: t('delete'),
-                                message: t('deleteProductConfirm'),
-                                destructive: true,
-                                confirmLabel: t('delete'),
-                                onConfirm: () => {
-                                  const res = deleteProduct(p.id);
-                                  if (!res.ok) notify('error', res.error || 'Error');
-                                  else notify('success', t('delete'), p.name);
-                                },
-                              })
-                            }
-                            title={t('delete')}
-                            className="p-1.5 rounded text-slate-500 hover:text-rose-700 hover:bg-rose-50"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                      </div>
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[11px] text-slate-500">{t('minStockShort')}</div>
+                      <div className="font-mono tabular-nums font-medium text-slate-700">
+                        {p.minStockLevel}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="pt-2 border-t border-slate-100 flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setViewProduct(p)}
+                      className="flex-1 min-h-[40px] px-2.5 py-2 rounded-md border border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100 text-xs font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
+                    >
+                      <Eye className="w-3.5 h-3.5 shrink-0" />
+                      <span>{t('viewDetails')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(p)}
+                      className="flex-1 min-h-[40px] px-2.5 py-2 rounded-md border border-slate-200 bg-white text-[#0F2544] hover:bg-slate-50 text-xs font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
+                    >
+                      <Edit2 className="w-3.5 h-3.5 shrink-0" />
+                      <span>{t('edit')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        requestConfirm({
+                          title: t('delete'),
+                          message: t('deleteProductConfirm'),
+                          destructive: true,
+                          confirmLabel: t('delete'),
+                          onConfirm: () => {
+                            const res = deleteProduct(p.id);
+                            if (!res.ok) notify('error', res.error || 'Error');
+                            else notify('success', t('delete'), p.name);
+                          },
+                        })
+                      }
+                      aria-label={t('delete')}
+                      className="min-h-[40px] px-3 py-2 rounded-md border border-rose-200 bg-rose-50/70 text-rose-700 hover:bg-rose-100 text-xs font-medium inline-flex items-center justify-center gap-1 whitespace-nowrap transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                      <span>{t('delete')}</span>
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+
+            <div className="bg-white border border-slate-200 rounded-lg px-3.5 pb-3.5">
+              <Pagination
+                page={safePage}
+                totalPages={totalPages}
+                totalItems={filtered.length}
+                pageSize={PAGE_SIZE}
+                onPageChange={setPage}
+              />
+            </div>
           </div>
-          <div className="px-4 pb-4">
-            <Pagination
-              page={safePage}
-              totalPages={totalPages}
-              totalItems={filtered.length}
-              pageSize={PAGE_SIZE}
-              onPageChange={setPage}
-            />
+
+          {/* Desktop & Tablet Product Table (>= 768px) */}
+          <div className="hidden md:block bg-white border border-slate-200 rounded-lg overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-slate-50 text-xs text-slate-600 border-b border-slate-200">
+                  <tr>
+                    <th className="text-left py-3 px-4 font-semibold">SKU</th>
+                    <th className="text-left py-3 px-4 font-semibold">{t('productName')}</th>
+                    <th className="text-left py-3 px-4 font-semibold">{t('category')}</th>
+                    <th className="text-left py-3 px-4 font-semibold hidden xl:table-cell">{t('supplier')}</th>
+                    <th className="text-right py-3 px-4 font-semibold">{t('purchasePrice')}</th>
+                    <th className="text-right py-3 px-4 font-semibold">{t('sellingPrice')}</th>
+                    <th className="text-right py-3 px-4 font-semibold">{t('currentStock')}</th>
+                    <th className="text-left py-3 px-4 font-semibold">{t('status')}</th>
+                    <th className="text-right py-3 px-4 font-semibold">{t('actions')}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {paged.map((p) => {
+                    const cat = db.categories.find((c) => c.id === p.categoryId);
+                    const sup = db.suppliers.find((s) => s.id === p.supplierId);
+                    const stockStat = getStockStatus(p);
+                    return (
+                      <tr key={p.id} className="hover:bg-slate-50/80 transition-colors">
+                        <td className="py-3 px-4 font-mono text-xs text-slate-700 whitespace-nowrap">{p.sku}</td>
+                        <td className="py-3 px-4">
+                          <div className="font-medium text-slate-900">
+                            {lang === 'ta' && p.tamilName ? p.tamilName : p.name}
+                          </div>
+                          <div className="text-xs text-slate-500">
+                            {p.brand} · {translateStatus(p.unit, lang)}
+                          </div>
+                        </td>
+                        <td className="py-3 px-4 text-xs text-slate-600">
+                          {cat ? (lang === 'ta' && cat.tamilName ? cat.tamilName : cat.name) : '-'}
+                        </td>
+                        <td className="py-3 px-4 text-xs text-slate-600 hidden xl:table-cell">
+                          {sup?.name || '-'}
+                        </td>
+                        <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-700 whitespace-nowrap">
+                          {formatCurrency(p.purchasePrice, db.settings.currency)}
+                        </td>
+                        <td className="py-3 px-4 text-right font-mono tabular-nums font-medium text-slate-900 whitespace-nowrap">
+                          {formatCurrency(p.sellingPrice, db.settings.currency)}
+                        </td>
+                        <td className="py-3 px-4 text-right font-mono tabular-nums font-semibold text-slate-900">
+                          {p.currentStock}
+                        </td>
+                        <td className="py-3 px-4">
+                          <StatusTag status={stockStat} />
+                        </td>
+                        <td className="py-3 px-4 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setViewProduct(p)}
+                              title={t('view')}
+                              className="p-1.5 rounded text-slate-500 hover:text-[#0F2544] hover:bg-slate-100"
+                            >
+                              <Eye className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(p)}
+                              title={t('edit')}
+                              className="p-1.5 rounded text-slate-500 hover:text-teal-700 hover:bg-slate-100"
+                            >
+                              <Edit2 className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                requestConfirm({
+                                  title: t('delete'),
+                                  message: t('deleteProductConfirm'),
+                                  destructive: true,
+                                  confirmLabel: t('delete'),
+                                  onConfirm: () => {
+                                    const res = deleteProduct(p.id);
+                                    if (!res.ok) notify('error', res.error || 'Error');
+                                    else notify('success', t('delete'), p.name);
+                                  },
+                                })
+                              }
+                              title={t('delete')}
+                              className="p-1.5 rounded text-slate-500 hover:text-rose-700 hover:bg-rose-50"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <div className="px-4 pb-4">
+              <Pagination
+                page={safePage}
+                totalPages={totalPages}
+                totalItems={filtered.length}
+                pageSize={PAGE_SIZE}
+                onPageChange={setPage}
+              />
+            </div>
           </div>
-        </div>
+        </>
       )}
 
       {/* Add / Edit Modal */}
