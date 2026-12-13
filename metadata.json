@@ -1,0 +1,6 @@
+{
+  "name": "DigiFlow Inventory Management System",
+  "description": "Smart Inventory. Better Business Control. Complete retail, wholesale, and SME inventory, purchase, sales, stock ledger, and financial reporting application by DigiFlow Solutions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
