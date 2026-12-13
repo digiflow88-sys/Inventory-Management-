@@ -5,11 +5,13 @@ import {
   ArrowUp,
   ArrowUpDown,
   BarChart3,
+  Calendar,
   ChevronDown,
   ChevronUp,
   Download,
   FileText,
   Filter,
+  Info,
   Printer,
   RotateCcw,
   Search,
@@ -159,6 +161,7 @@ export function ReportsPage() {
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [page, setPage] = useState(1);
   const [pdfOpen, setPdfOpen] = useState(false);
+  const [activeMetricInfo, setActiveMetricInfo] = useState<string | null>(null);
 
   useEffect(() => {
     markTourStep('generate_report');
@@ -263,17 +266,18 @@ export function ReportsPage() {
     let totalCOGS = 0;
     let totalSoldQty = 0;
     let outstandingCustomerBalances = 0;
+    const isUnfilteredProductScope =
+      productFilter === 'ALL' && categoryFilter === 'ALL' && supplierFilter === 'ALL';
+    const isUnfilteredPurchaseScope = productFilter === 'ALL' && categoryFilter === 'ALL';
 
     for (const s of finalizedSales) {
       const matchedItems = s.items.filter((it) => productMatches(it.productId));
       const matchedSubtotal = matchedItems.reduce((sum, it) => sum + it.lineTotal, 0);
       const ratio = s.subtotal > 0 ? matchedSubtotal / s.subtotal : 1;
-      const isUnfilteredProductScope =
-        productFilter === 'ALL' && categoryFilter === 'ALL' && supplierFilter === 'ALL';
 
       const netSalePortion = isUnfilteredProductScope
         ? s.totalAmount
-        : Math.max(0, matchedSubtotal - s.discount * ratio);
+        : Math.max(0, matchedSubtotal - s.discount * ratio + s.tax * ratio);
 
       totalSalesRevenue += netSalePortion;
       totalCashReceived += isUnfilteredProductScope ? s.amountPaid : s.amountPaid * ratio;
@@ -285,7 +289,14 @@ export function ReportsPage() {
       }
     }
 
-    const totalPurchases = activePurchases.reduce((sum, p) => sum + p.totalAmount, 0);
+    const totalPurchases = activePurchases.reduce((sum, p) => {
+      if (isUnfilteredPurchaseScope) return sum + p.totalAmount;
+      const matchedSubtotal = p.items
+        .filter((it) => productMatches(it.productId))
+        .reduce((s, it) => s + it.lineTotal, 0);
+      const ratio = p.subtotal > 0 ? matchedSubtotal / p.subtotal : 1;
+      return sum + Math.max(0, matchedSubtotal - p.discount * ratio + p.tax * ratio);
+    }, 0);
     const totalExpenses = filteredExpenses.reduce((sum, e) => sum + e.amount, 0);
     const totalStockQty = filteredProducts.reduce((sum, p) => sum + p.currentStock, 0);
     const totalStockValue = filteredProducts.reduce((sum, p) => sum + p.currentStock * p.purchasePrice, 0);
@@ -351,11 +362,12 @@ export function ReportsPage() {
         const matchedItems = s.items.filter((it) => productMatches(it.productId));
         const matchedSubtotal = matchedItems.reduce((sum, it) => sum + it.lineTotal, 0);
         const ratio = s.subtotal > 0 ? matchedSubtotal / s.subtotal : 1;
-        const isUnfiltered = productFilter === 'ALL' && categoryFilter === 'ALL' && supplierFilter === 'ALL';
         const prev = byDay.get(s.salesDate) || { count: 0, qty: 0, sales: 0, paid: 0, cogs: 0 };
         prev.count += 1;
-        prev.sales += isUnfiltered ? s.totalAmount : Math.max(0, matchedSubtotal - s.discount * ratio);
-        prev.paid += isUnfiltered ? s.amountPaid : s.amountPaid * ratio;
+        prev.sales += isUnfilteredProductScope
+          ? s.totalAmount
+          : Math.max(0, matchedSubtotal - s.discount * ratio + s.tax * ratio);
+        prev.paid += isUnfilteredProductScope ? s.amountPaid : s.amountPaid * ratio;
         for (const it of matchedItems) {
           prev.qty += it.quantity;
           prev.cogs += it.quantity * (it.costPrice || prodMap.get(it.productId)?.purchasePrice || 0);
@@ -418,11 +430,12 @@ export function ReportsPage() {
         const matchedItems = s.items.filter((it) => productMatches(it.productId));
         const matchedSubtotal = matchedItems.reduce((sum, it) => sum + it.lineTotal, 0);
         const ratio = s.subtotal > 0 ? matchedSubtotal / s.subtotal : 1;
-        const isUnfiltered = productFilter === 'ALL' && categoryFilter === 'ALL' && supplierFilter === 'ALL';
         const prev = byMonth.get(m) || { count: 0, qty: 0, sales: 0, paid: 0, cogs: 0 };
         prev.count += 1;
-        prev.sales += isUnfiltered ? s.totalAmount : Math.max(0, matchedSubtotal - s.discount * ratio);
-        prev.paid += isUnfiltered ? s.amountPaid : s.amountPaid * ratio;
+        prev.sales += isUnfilteredProductScope
+          ? s.totalAmount
+          : Math.max(0, matchedSubtotal - s.discount * ratio + s.tax * ratio);
+        prev.paid += isUnfilteredProductScope ? s.amountPaid : s.amountPaid * ratio;
         for (const it of matchedItems) {
           prev.qty += it.quantity;
           prev.cogs += it.quantity * (it.costPrice || prodMap.get(it.productId)?.purchasePrice || 0);
@@ -494,10 +507,19 @@ export function ReportsPage() {
       let sumTotal = 0;
       let sumPaid = 0;
       rows = activePurchases.map((p) => {
-        const qty = p.items.reduce((s, it) => s + it.quantity, 0);
+        const matchedItems = isUnfilteredPurchaseScope
+          ? p.items
+          : p.items.filter((it) => productMatches(it.productId));
+        const matchedSubtotal = matchedItems.reduce((s, it) => s + it.lineTotal, 0);
+        const ratio = p.subtotal > 0 ? matchedSubtotal / p.subtotal : 1;
+        const qty = matchedItems.reduce((s, it) => s + it.quantity, 0);
+        const amt = isUnfilteredPurchaseScope
+          ? p.totalAmount
+          : Math.max(0, matchedSubtotal - p.discount * ratio + p.tax * ratio);
+        const paidAmt = isUnfilteredPurchaseScope ? p.amountPaid : p.amountPaid * ratio;
         sumItems += qty;
-        sumTotal += p.totalAmount;
-        sumPaid += p.amountPaid;
+        sumTotal += amt;
+        sumPaid += paidAmt;
         return {
           id: p.id,
           cells: [
@@ -505,11 +527,11 @@ export function ReportsPage() {
             p.invoiceNumber,
             p.supplierName,
             qty,
-            formatCurrency(p.totalAmount, currency),
-            formatCurrency(p.amountPaid, currency),
+            formatCurrency(amt, currency),
+            formatCurrency(paidAmt, currency),
             p.status,
           ],
-          sortValues: [p.purchaseDate, p.invoiceNumber, p.supplierName, qty, p.totalAmount, p.amountPaid, p.status],
+          sortValues: [p.purchaseDate, p.invoiceNumber, p.supplierName, qty, amt, paidAmt, p.status],
           searchIndex: `${p.invoiceNumber} ${p.supplierName} ${p.purchaseDate} ${p.status}`.toLowerCase(),
         };
       });
@@ -742,10 +764,18 @@ export function ReportsPage() {
     } else if (activeReport === 'supplier_purchase') {
       const map = new Map<string, { name: string; orders: number; qty: number; total: number }>();
       for (const p of activePurchases) {
+        const matchedItems = isUnfilteredPurchaseScope
+          ? p.items
+          : p.items.filter((it) => productMatches(it.productId));
+        const matchedSubtotal = matchedItems.reduce((s, it) => s + it.lineTotal, 0);
+        const ratio = p.subtotal > 0 ? matchedSubtotal / p.subtotal : 1;
+        const amt = isUnfilteredPurchaseScope
+          ? p.totalAmount
+          : Math.max(0, matchedSubtotal - p.discount * ratio + p.tax * ratio);
         const prev = map.get(p.supplierId) || { name: p.supplierName, orders: 0, qty: 0, total: 0 };
         prev.orders += 1;
-        prev.qty += p.items.reduce((s, it) => s + it.quantity, 0);
-        prev.total += p.totalAmount;
+        prev.qty += matchedItems.reduce((s, it) => s + it.quantity, 0);
+        prev.total += amt;
         map.set(p.supplierId, prev);
       }
       headers = [t('supplierName'), t('col_purchaseOrders'), t('col_totalUnitsPurchased'), t('col_totalSpend')];
@@ -827,8 +857,9 @@ export function ReportsPage() {
         const matchedItems = s.items.filter((it) => productMatches(it.productId));
         const matchedSubtotal = matchedItems.reduce((sum, it) => sum + it.lineTotal, 0);
         const ratio = s.subtotal > 0 ? matchedSubtotal / s.subtotal : 1;
-        const isUnfiltered = productFilter === 'ALL' && categoryFilter === 'ALL' && supplierFilter === 'ALL';
-        salesSum += isUnfiltered ? s.totalAmount : Math.max(0, matchedSubtotal - s.discount * ratio);
+        salesSum += isUnfilteredProductScope
+          ? s.totalAmount
+          : Math.max(0, matchedSubtotal - s.discount * ratio + s.tax * ratio);
         for (const it of matchedItems) {
           cogsSum += it.quantity * (it.costPrice || prodMap.get(it.productId)?.purchasePrice || 0);
         }
@@ -836,7 +867,14 @@ export function ReportsPage() {
 
       const purchaseSum = activePurchases
         .filter((p) => p.purchaseDate.startsWith(monthKey))
-        .reduce((sum, p) => sum + p.totalAmount, 0);
+        .reduce((sum, p) => {
+          if (isUnfilteredPurchaseScope) return sum + p.totalAmount;
+          const matchedSubtotal = p.items
+            .filter((it) => productMatches(it.productId))
+            .reduce((s, it) => s + it.lineTotal, 0);
+          const ratio = p.subtotal > 0 ? matchedSubtotal / p.subtotal : 1;
+          return sum + Math.max(0, matchedSubtotal - p.discount * ratio + p.tax * ratio);
+        }, 0);
 
       const expenseSum = filteredExpenses
         .filter((e) => e.expenseDate.startsWith(monthKey))
@@ -988,6 +1026,13 @@ export function ReportsPage() {
     return parts;
   };
 
+  const reportPeriodText =
+    appliedFilters.dateFrom || appliedFilters.dateTo
+      ? `${appliedFilters.dateFrom ? formatDateDisplay(appliedFilters.dateFrom) : '...'} — ${
+          appliedFilters.dateTo ? formatDateDisplay(appliedFilters.dateTo) : '...'
+        }`
+      : t('allDates');
+
   const handleExportCsv = () => {
     const csvRows = displayedRows.map((r) =>
       r.cells.map((cell, idx) =>
@@ -997,7 +1042,11 @@ export function ReportsPage() {
     if (reportData.totalsRow && !tableSearch.trim()) {
       csvRows.push(reportData.totalsRow);
     }
-    exportToCsv(`digiflow-${activeReport}.csv`, reportData.headers, csvRows);
+    const dateSuffix =
+      appliedFilters.dateFrom || appliedFilters.dateTo
+        ? `-${appliedFilters.dateFrom || 'start'}_to_${appliedFilters.dateTo || 'end'}`
+        : '';
+    exportToCsv(`digiflow-${activeReport}${dateSuffix}.csv`, reportData.headers, csvRows);
   };
 
   const renderCell = (cell: string | number, cIdx: number) => {
@@ -1006,6 +1055,74 @@ export function ReportsPage() {
     }
     return cell;
   };
+
+  const summaryMetrics = [
+    {
+      key: 'salesRevenue',
+      label: t('salesRevenue'),
+      value: formatCurrency(reportData.totalSalesRevenue, currency),
+      info: t('metricInfo_salesRevenue'),
+      valueClass: 'text-teal-700',
+    },
+    {
+      key: 'cashReceived',
+      label: t('cashReceived'),
+      value: formatCurrency(reportData.totalCashReceived, currency),
+      info: t('metricInfo_cashReceived'),
+      valueClass: 'text-teal-800',
+    },
+    {
+      key: 'totalPurchases',
+      label: t('totalPurchasesLabel'),
+      value: formatCurrency(reportData.totalPurchases, currency),
+      info: t('metricInfo_totalPurchases'),
+      valueClass: 'text-[#0F2544]',
+    },
+    {
+      key: 'cogs',
+      label: t('cogs'),
+      value: formatCurrency(reportData.totalCOGS, currency),
+      info: t('metricInfo_cogs'),
+      valueClass: 'text-slate-800',
+    },
+    {
+      key: 'grossProfit',
+      label: t('grossProfit'),
+      value: formatCurrency(reportData.grossProfit, currency),
+      info: t('metricInfo_grossProfit'),
+      valueClass: reportData.grossProfit >= 0 ? 'text-emerald-700' : 'text-rose-700',
+    },
+    {
+      key: 'totalExpenses',
+      label: t('totalExpenses'),
+      value: formatCurrency(reportData.totalExpenses, currency),
+      info: t('metricInfo_totalExpenses'),
+      valueClass: 'text-amber-800',
+    },
+    {
+      key: 'netProfit',
+      label: t('netProfit'),
+      value: formatCurrency(reportData.netProfit, currency),
+      info: t('metricInfo_netProfit'),
+      valueClass: reportData.netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700',
+    },
+    {
+      key: 'stockValue',
+      label: t('stockValue'),
+      value: formatCurrency(reportData.totalStockValue, currency),
+      info: t('metricInfo_stockValue'),
+      valueClass: 'text-[#0F2544]',
+    },
+    {
+      key: 'outstandingBalance',
+      label: t('outstandingBalance'),
+      value: formatCurrency(reportData.outstandingCustomerBalances, currency),
+      info: t('metricInfo_outstandingBalance'),
+      valueClass: reportData.outstandingCustomerBalances > 0 ? 'text-rose-700' : 'text-slate-700',
+    },
+  ];
+
+  const activeFilterSummaryParts = buildFilterSummaryText();
 
   return (
     <>
@@ -1048,14 +1165,11 @@ export function ReportsPage() {
           <div className="text-lg font-bold text-[#0F2544]">{db.settings.businessName}</div>
           <div className="text-sm font-semibold text-teal-700">{activeTitle}</div>
           <div className="text-xs text-slate-600 mt-0.5">
-            {t('dateRangeLabel')}:{' '}
-            {appliedFilters.dateFrom || appliedFilters.dateTo
-              ? `${appliedFilters.dateFrom || '...'} — ${appliedFilters.dateTo || '...'}`
-              : t('allDates')}{' '}
-            · {t('generatedOn')}: {formatDateTimeDisplay(new Date().toISOString())}
+            {t('reportPeriod')}: {reportPeriodText} · {t('generatedOn')}:{' '}
+            {formatDateTimeDisplay(new Date().toISOString())}
           </div>
-          {buildFilterSummaryText().length > 0 && (
-            <div className="text-xs text-slate-500 mt-0.5">{buildFilterSummaryText().join(' · ')}</div>
+          {activeFilterSummaryParts.length > 0 && (
+            <div className="text-xs text-slate-500 mt-0.5">{activeFilterSummaryParts.join(' · ')}</div>
           )}
         </div>
 
@@ -1269,84 +1383,81 @@ export function ReportsPage() {
           )}
         </section>
 
-        {/* 8 Financial Summary Cards */}
-        <section aria-label="Financial Summary">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
-            <div className="bg-white border border-slate-200 rounded-lg p-3 sm:p-3.5">
-              <div className="text-[11px] text-slate-500 truncate">{t('salesRevenue')}</div>
-              <div className="mt-1 text-sm sm:text-base font-bold font-mono tabular-nums text-teal-700 truncate">
-                {formatCurrency(reportData.totalSalesRevenue, currency)}
-              </div>
-            </div>
-
-            <div className="bg-white border border-slate-200 rounded-lg p-3 sm:p-3.5">
-              <div className="text-[11px] text-slate-500 truncate">{t('totalPurchasesLabel')}</div>
-              <div className="mt-1 text-sm sm:text-base font-bold font-mono tabular-nums text-[#0F2544] truncate">
-                {formatCurrency(reportData.totalPurchases, currency)}
-              </div>
-            </div>
-
-            <div className="bg-white border border-slate-200 rounded-lg p-3 sm:p-3.5">
-              <div className="text-[11px] text-slate-500 truncate">{t('totalExpenses')}</div>
-              <div className="mt-1 text-sm sm:text-base font-bold font-mono tabular-nums text-amber-800 truncate">
-                {formatCurrency(reportData.totalExpenses, currency)}
-              </div>
-            </div>
-
-            <div className="bg-white border border-slate-200 rounded-lg p-3 sm:p-3.5">
-              <div className="text-[11px] text-slate-500 truncate">{t('cogs')}</div>
-              <div className="mt-1 text-sm sm:text-base font-bold font-mono tabular-nums text-slate-800 truncate">
-                {formatCurrency(reportData.totalCOGS, currency)}
-              </div>
-            </div>
-
-            <div className="bg-white border border-slate-200 rounded-lg p-3 sm:p-3.5">
-              <div className="text-[11px] text-slate-500 truncate">{t('grossProfit')}</div>
-              <div
-                className={`mt-1 text-sm sm:text-base font-bold font-mono tabular-nums truncate ${
-                  reportData.grossProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'
-                }`}
-              >
-                {formatCurrency(reportData.grossProfit, currency)}
-              </div>
-            </div>
-
-            <div className="bg-white border border-slate-200 rounded-lg p-3 sm:p-3.5">
-              <div className="text-[11px] text-slate-500 truncate">{t('netProfit')}</div>
-              <div
-                className={`mt-1 text-sm sm:text-base font-bold font-mono tabular-nums truncate ${
-                  reportData.netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'
-                }`}
-              >
-                {formatCurrency(reportData.netProfit, currency)}
-              </div>
-            </div>
-
-            <div className="bg-white border border-slate-200 rounded-lg p-3 sm:p-3.5">
-              <div className="text-[11px] text-slate-500 truncate">{t('outstandingBalance')}</div>
-              <div
-                className={`mt-1 text-sm sm:text-base font-bold font-mono tabular-nums truncate ${
-                  reportData.outstandingCustomerBalances > 0 ? 'text-rose-700' : 'text-slate-700'
-                }`}
-              >
-                {formatCurrency(reportData.outstandingCustomerBalances, currency)}
-              </div>
-            </div>
-
-            <div className="bg-white border border-slate-200 rounded-lg p-3 sm:p-3.5">
-              <div className="text-[11px] text-slate-500 truncate">{t('stockValue')}</div>
-              <div className="mt-1 text-sm sm:text-base font-bold font-mono tabular-nums text-[#0F2544] truncate">
-                {formatCurrency(reportData.totalStockValue, currency)}
-              </div>
+        {/* Prominent Report Period Bar (Visible at top of every report) */}
+        <div className="bg-white border border-slate-200 rounded-lg px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 no-print">
+          <div className="min-w-0 space-y-0.5">
+            <div className="text-sm font-bold text-[#0F2544]">{activeTitle}</div>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-teal-700">
+                <Calendar className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {t('reportPeriod')}: {reportPeriodText}
+                </span>
+              </span>
+              {activeFilterSummaryParts.length > 0 && (
+                <span className="text-slate-500">· {activeFilterSummaryParts.join(' · ')}</span>
+              )}
             </div>
           </div>
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((v) => !v)}
+            className="self-start sm:self-center inline-flex items-center gap-1.5 min-h-[34px] px-2.5 py-1 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-medium text-[#0F2544] transition-colors shrink-0"
+          >
+            <Filter className="w-3.5 h-3.5 text-teal-600" />
+            <span>{t('reportFilters')}</span>
+            {activeFilterCount > 0 && (
+              <span className="font-mono font-semibold text-teal-700">({activeFilterCount})</span>
+            )}
+          </button>
+        </div>
 
-          <p className="mt-2 text-[11px] text-slate-500 leading-relaxed">
-            {t('salesVsCashNote')} ({t('cashReceived')}:{' '}
-            <span className="font-mono font-semibold text-slate-700">
-              {formatCurrency(reportData.totalCashReceived, currency)}
-            </span>
-            )
+        {/* 9 Financial Summary Cards with Explanations */}
+        <section aria-label="Financial Summary">
+          <div className="grid grid-cols-1 min-[390px]:grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
+            {summaryMetrics.map((metric) => {
+              const isExpanded = activeMetricInfo === metric.key;
+              return (
+                <div
+                  key={metric.key}
+                  className="bg-white border border-slate-200 rounded-lg p-3 sm:p-3.5 flex flex-col justify-between"
+                >
+                  <div className="flex items-start justify-between gap-1.5">
+                    <span className="text-xs font-medium text-slate-600 leading-snug">{metric.label}</span>
+                    <button
+                      type="button"
+                      onClick={() => setActiveMetricInfo((prev) => (prev === metric.key ? null : metric.key))}
+                      title={metric.info}
+                      aria-label={`${metric.label}: ${metric.info}`}
+                      aria-expanded={isExpanded}
+                      className={`no-print p-1 -m-1 rounded transition-colors shrink-0 ${
+                        isExpanded
+                          ? 'text-teal-700 bg-teal-50'
+                          : 'text-slate-400 hover:text-teal-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      <Info className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  <div
+                    className={`mt-1.5 text-[15px] sm:text-base font-bold font-mono tabular-nums break-words ${metric.valueClass}`}
+                  >
+                    {metric.value}
+                  </div>
+
+                  {isExpanded && (
+                    <div className="mt-2 pt-2 border-t border-slate-100 text-xs text-slate-600 leading-relaxed no-print">
+                      {metric.info}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          <p className="mt-2 text-xs text-slate-600 leading-relaxed">
+            {t('salesVsCashNote')} · {t('profitMethodologyNote')}
           </p>
         </section>
 
@@ -1656,6 +1767,7 @@ export function ReportsPage() {
         numericCols={reportData.numericCols}
         summary={{
           totalSalesRevenue: reportData.totalSalesRevenue,
+          totalCashReceived: reportData.totalCashReceived,
           totalPurchases: reportData.totalPurchases,
           totalExpenses: reportData.totalExpenses,
           totalCOGS: reportData.totalCOGS,

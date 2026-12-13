@@ -30,6 +30,7 @@ interface ReportPdfModalProps {
   numericCols: number[];
   summary: {
     totalSalesRevenue: number;
+    totalCashReceived: number;
     totalPurchases: number;
     totalExpenses: number;
     totalCOGS: number;
@@ -124,7 +125,7 @@ export function ReportPdfModal({
           <div className="sm:text-right text-xs space-y-0.5">
             <div className="text-sm font-bold text-teal-700 uppercase">{reportTitle}</div>
             <div>
-              <span className="text-slate-500">{t('dateRangeLabel')}: </span>
+              <span className="text-slate-500">{t('reportPeriod')}: </span>
               <span className="font-medium">{dateRangeText}</span>
             </div>
             <div>
@@ -137,18 +138,30 @@ export function ReportPdfModal({
           </div>
         </div>
 
-        {/* Key Financial Summary */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+        {/* Key Financial Summary (All 9 Audited Metrics) */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
           <div className="p-2.5 rounded border border-slate-200 bg-slate-50">
             <div className="text-[11px] text-slate-500">{t('salesRevenue')}</div>
-            <div className="font-mono tabular-nums font-bold text-[#0F2544] mt-0.5">
+            <div className="font-mono tabular-nums font-bold text-teal-700 mt-0.5">
               {formatCurrency(summary.totalSalesRevenue, currency)}
+            </div>
+          </div>
+          <div className="p-2.5 rounded border border-slate-200 bg-slate-50">
+            <div className="text-[11px] text-slate-500">{t('cashReceived')}</div>
+            <div className="font-mono tabular-nums font-bold text-teal-800 mt-0.5">
+              {formatCurrency(summary.totalCashReceived, currency)}
             </div>
           </div>
           <div className="p-2.5 rounded border border-slate-200 bg-slate-50">
             <div className="text-[11px] text-slate-500">{t('totalPurchasesLabel')}</div>
             <div className="font-mono tabular-nums font-bold text-[#0F2544] mt-0.5">
               {formatCurrency(summary.totalPurchases, currency)}
+            </div>
+          </div>
+          <div className="p-2.5 rounded border border-slate-200 bg-slate-50">
+            <div className="text-[11px] text-slate-500">{t('cogs')}</div>
+            <div className="font-mono tabular-nums font-bold text-slate-800 mt-0.5">
+              {formatCurrency(summary.totalCOGS, currency)}
             </div>
           </div>
           <div className="p-2.5 rounded border border-slate-200 bg-slate-50">
@@ -162,6 +175,12 @@ export function ReportPdfModal({
             </div>
           </div>
           <div className="p-2.5 rounded border border-slate-200 bg-slate-50">
+            <div className="text-[11px] text-slate-500">{t('totalExpenses')}</div>
+            <div className="font-mono tabular-nums font-bold text-amber-800 mt-0.5">
+              {formatCurrency(summary.totalExpenses, currency)}
+            </div>
+          </div>
+          <div className="p-2.5 rounded border border-slate-200 bg-slate-50">
             <div className="text-[11px] text-slate-500">{t('netProfit')}</div>
             <div
               className={`font-mono tabular-nums font-bold mt-0.5 ${
@@ -169,6 +188,22 @@ export function ReportPdfModal({
               }`}
             >
               {formatCurrency(summary.netProfit, currency)}
+            </div>
+          </div>
+          <div className="p-2.5 rounded border border-slate-200 bg-slate-50">
+            <div className="text-[11px] text-slate-500">{t('stockValue')}</div>
+            <div className="font-mono tabular-nums font-bold text-[#0F2544] mt-0.5">
+              {formatCurrency(summary.totalStockValue, currency)}
+            </div>
+          </div>
+          <div className="p-2.5 rounded border border-slate-200 bg-slate-50 col-span-2 sm:col-span-1">
+            <div className="text-[11px] text-slate-500">{t('outstandingBalance')}</div>
+            <div
+              className={`font-mono tabular-nums font-bold mt-0.5 ${
+                summary.outstandingCustomerBalances > 0 ? 'text-rose-700' : 'text-slate-700'
+              }`}
+            >
+              {formatCurrency(summary.outstandingCustomerBalances, currency)}
             </div>
           </div>
         </div>
